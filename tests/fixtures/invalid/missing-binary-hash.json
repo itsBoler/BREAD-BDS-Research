@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "analysis_id": "invalid-missing-binary-hash-001",
+  "experiment_id": "invalid-fixture",
+  "target": {
+    "bds_version": "N/A",
+    "bds_build": "N/A",
+    "platform": "linux",
+    "architecture": "x86_64"
+  },
+  "methodology": "Synthetic validation fixture.",
+  "toolchain": {
+    "readelf": "2.42"
+  },
+  "observations": {
+    "format": "ELF"
+  },
+  "limitations": [
+    "Invalid fixture missing binary_sha256."
+  ]
+}

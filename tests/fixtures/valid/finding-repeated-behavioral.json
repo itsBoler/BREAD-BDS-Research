@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "id": "example-finding-repeated-behavioral-001",
+  "target": {
+    "bds_version": "N/A",
+    "bds_build": "N/A",
+    "platform": "linux",
+    "architecture": "x86_64",
+    "binary_sha256": "3417b51159b67dbeb4328aa1768aeb1344fdb062de725a30b261af7449255426"
+  },
+  "claim": "A synthetic behavioral observation repeated three times with the same result.",
+  "claim_type": "observation",
+  "confidence": "REPEATED",
+  "evidence_domain": "behavioral",
+  "methodology": "Three runs, each from a fresh fixture copy and fresh synthetic server process.",
+  "input_conditions": {
+    "fixture": "synthetic"
+  },
+  "observed_result": "All three runs produced the same synthetic output.",
+  "interpretation": "The synthetic behavior is repeatable under the recorded conditions.",
+  "reproducibility": {
+    "inputs_recorded": true,
+    "procedure_recorded": true,
+    "environment_recorded": true
+  },
+  "bread_comparison": {
+    "status": "not_compared",
+    "scope": null
+  },
+  "limitations": [
+    "Synthetic fixture only; no BDS behavior is claimed."
+  ],
+  "provenance": [
+    "runtime_observation"
+  ],
+  "methods": [
+    {
+      "method_id": "runtime-run-log",
+      "evidence_type": "runtime_observation",
+      "tool": "synthetic-server",
+      "independent": true,
+      "description": "Observed synthetic runtime output."
+    }
+  ],
+  "repetitions": 3
+}

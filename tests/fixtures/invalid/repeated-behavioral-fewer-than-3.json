@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "id": "invalid-repeated-behavioral-001",
+  "target": {
+    "bds_version": "N/A",
+    "bds_build": "N/A",
+    "platform": "linux",
+    "architecture": "x86_64",
+    "binary_sha256": "3417b51159b67dbeb4328aa1768aeb1344fdb062de725a30b261af7449255426"
+  },
+  "claim": "A synthetic behavioral observation repeated twice.",
+  "claim_type": "observation",
+  "confidence": "REPEATED",
+  "evidence_domain": "behavioral",
+  "methodology": "Two fresh fixture runs under the same conditions.",
+  "input_conditions": {
+    "fixture": "synthetic"
+  },
+  "observed_result": "Both runs produced the same synthetic output.",
+  "interpretation": "This record is invalid because REPEATED behavioral claims require three repetitions.",
+  "reproducibility": {
+    "inputs_recorded": true,
+    "procedure_recorded": true,
+    "environment_recorded": true
+  },
+  "bread_comparison": {
+    "status": "not_compared",
+    "scope": null
+  },
+  "limitations": [
+    "Invalid fixture used to test the three-repetition rule."
+  ],
+  "provenance": [
+    "runtime_observation"
+  ],
+  "methods": [
+    {
+      "method_id": "runtime-run-log",
+      "evidence_type": "runtime_observation",
+      "tool": "synthetic-server",
+      "independent": true,
+      "description": "Observed synthetic runtime output."
+    }
+  ],
+  "repetitions": 2
+}

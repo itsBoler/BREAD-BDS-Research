@@ -295,27 +295,57 @@ A finding may be promoted to `VERIFIED` only when **all** of the following hold:
 
 ```json
 {
-  "id": "redstone-repeater-delay-001",
+  "schema_version": "1.0",
+  "id": "example-experiment-observed-001",
   "target": {
-    "minecraft_version": "<exact-version>",
-    "bds_build": "<build-id-or-unknown>",
+    "bds_version": "N/A",
+    "bds_build": "N/A",
     "platform": "linux",
     "architecture": "x86_64",
-    "binary_sha256": "<sha256>"
+    "binary_sha256": "3417b51159b67dbeb4328aa1768aeb1344fdb062de725a30b261af7449255426"
   },
-  "question": "What output transition timing does this repeater produce?",
-  "initial_conditions": {},
-  "procedure": [],
-  "observations": [],
-  "repetitions": 1,
+  "question": "Did the synthetic ELF fixture expose the expected symbols?",
+  "methodology": "Compiled the harmless fixture and inspected its symbol table with readelf.",
+  "input_conditions": {
+    "fixture": "tests/fixtures/elf_probe.c"
+  },
+  "procedure": [
+    "Compile with -O0 -g -fno-inline.",
+    "Run readelf -Ws on the fixture."
+  ],
+  "observations": [
+    {
+      "description": "readelf reported the expected symbols."
+    }
+  ],
   "claim_type": "observation",
   "confidence": "OBSERVED",
+  "evidence_domain": "static_binary",
+  "repetitions": 1,
+  "reproducibility": {
+    "inputs_recorded": true,
+    "procedure_recorded": true,
+    "environment_recorded": true
+  },
   "bread_comparison": {
     "status": "not_compared",
     "scope": null
   },
-  "limitations": [],
-  "provenance": ["runtime_observation"]
+  "limitations": [
+    "Synthetic fixture only; no BDS binary or behavioral claim."
+  ],
+  "provenance": [
+    "binary_analysis"
+  ],
+  "methods": [
+    {
+      "method_id": "readelf-symbols",
+      "evidence_type": "binary_analysis",
+      "tool": "readelf",
+      "independent": true
+    }
+  ],
+  "interpretation": "Both expected fixture symbols are present in the unstripped binary."
 }
 ```
 

@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bread-bds-research.local/schemas/binary-manifest.schema.json",
+  "title": "BREAD Research Binary Manifest",
+  "description": "Provenance and triage metadata for an analyzed binary. Synthetic fixtures are supported by using bds_version N/A; they must still carry a real fixture SHA-256.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "analysis_id",
+    "experiment_id",
+    "target",
+    "methodology",
+    "toolchain",
+    "observations",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "analysis_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "experiment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target": {
+      "$ref": "#/$defs/target"
+    },
+    "methodology": {
+      "type": "string",
+      "minLength": 1
+    },
+    "toolchain": {
+      "type": "object",
+      "minProperties": 1
+    },
+    "observations": {
+      "type": "object",
+      "minProperties": 1
+    },
+    "limitations": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "provenance": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "bds_dump",
+          "behavior_pack",
+          "runtime_observation",
+          "binary_analysis",
+          "community_reference",
+          "differential_test"
+        ]
+      }
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "workflow": {"type": "string", "minLength": 1},
+        "run_id": {"type": "string", "minLength": 1},
+        "run_attempt": {"type": "integer", "minimum": 1}
+      }
+    },
+    "runner": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "label": {"type": "string", "minLength": 1},
+        "os": {"type": "string", "minLength": 1},
+        "architecture": {"type": "string", "minLength": 1},
+        "cpu_count": {"type": "integer", "minimum": 1},
+        "memory": {"type": "string", "minLength": 1},
+        "disk": {"type": "string", "minLength": 1}
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["name"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "size_bytes": {"type": "integer", "minimum": 0},
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "target": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["bds_version", "bds_build", "platform", "architecture", "binary_sha256"],
+      "properties": {
+        "bds_version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Exact BDS version/build string, or N/A for synthetic fixtures."
+        },
+        "bds_build": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Exact build identifier, unknown, or N/A for synthetic fixtures."
+        },
+        "platform": {
+          "type": "string",
+          "minLength": 1
+        },
+        "architecture": {
+          "type": "string",
+          "minLength": 1
+        },
+        "binary_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "binary_size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

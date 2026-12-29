@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "id": "example-finding-observed-001",
+  "experiment_ids": [
+    "example-experiment-observed-001"
+  ],
+  "target": {
+    "bds_version": "N/A",
+    "bds_build": "N/A",
+    "platform": "linux",
+    "architecture": "x86_64",
+    "binary_sha256": "3417b51159b67dbeb4328aa1768aeb1344fdb062de725a30b261af7449255426"
+  },
+  "claim": "The synthetic fixture contains a local add_values function and a main entry point.",
+  "claim_type": "observation",
+  "confidence": "OBSERVED",
+  "evidence_domain": "static_binary",
+  "methodology": "Compiled the harmless fixture and inspected its symbol table with readelf.",
+  "input_conditions": {
+    "fixture": "tests/fixtures/elf_probe.c"
+  },
+  "observed_result": "readelf reported add_values and main in the fixture symbol table.",
+  "interpretation": "The unstripped fixture exposes both expected symbols.",
+  "reproducibility": {
+    "inputs_recorded": true,
+    "procedure_recorded": true,
+    "environment_recorded": true
+  },
+  "bread_comparison": {
+    "status": "not_compared",
+    "scope": null
+  },
+  "limitations": [
+    "Synthetic fixture only; no BDS behavior is claimed."
+  ],
+  "provenance": [
+    "binary_analysis"
+  ],
+  "methods": [
+    {
+      "method_id": "readelf-symbols",
+      "evidence_type": "binary_analysis",
+      "tool": "readelf",
+      "independent": true,
+      "description": "Symbol table inspection."
+    }
+  ],
+  "repetitions": 1
+}

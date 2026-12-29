@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0",
+  "id": "invalid-verified-not-promoted-001",
+  "target": {
+    "bds_version": "N/A",
+    "bds_build": "N/A",
+    "platform": "linux",
+    "architecture": "x86_64",
+    "binary_sha256": "3417b51159b67dbeb4328aa1768aeb1344fdb062de725a30b261af7449255426"
+  },
+  "claim": "A synthetic behavioral claim with an unpromoted owner record.",
+  "claim_type": "conclusion",
+  "confidence": "VERIFIED",
+  "evidence_domain": "behavioral",
+  "methodology": "Synthetic runtime observation plus dump, reproduced from a clean checkout.",
+  "input_conditions": {
+    "fixture": "synthetic"
+  },
+  "observed_result": "Synthetic observation and dump agree.",
+  "interpretation": "This record is invalid because the owner-promotion record is not active.",
+  "reproducibility": {
+    "inputs_recorded": true,
+    "procedure_recorded": true,
+    "environment_recorded": true
+  },
+  "bread_comparison": {
+    "status": "not_compared",
+    "scope": null
+  },
+  "limitations": [
+    "Invalid fixture; no genuine owner promotion exists."
+  ],
+  "provenance": [
+    "runtime_observation",
+    "bds_dump"
+  ],
+  "methods": [
+    {
+      "method_id": "runtime-log",
+      "evidence_type": "runtime_observation",
+      "tool": "synthetic-console",
+      "independent": true,
+      "description": "Runtime observation."
+    },
+    {
+      "method_id": "world-dump",
+      "evidence_type": "bds_dump",
+      "tool": "synthetic-dump",
+      "independent": true,
+      "description": "Independent dump method."
+    }
+  ],
+  "repetitions": 3,
+  "reproduction": {
+    "clean_checkout": true,
+    "separate_run": true,
+    "run_id": "synthetic-run-001",
+    "fresh_fixture_copy": true,
+    "fresh_server_process": true
+  },
+  "owner_promotion": {
+    "promoted": false,
+    "owner": "not-the-owner",
+    "promoted_at": "2026-12-30T00:00:00Z",
+    "evidence_reviewed": true
+  }
+}

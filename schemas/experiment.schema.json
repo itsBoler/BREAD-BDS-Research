@@ -1,0 +1,318 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bread-bds-research.local/schemas/experiment.schema.json",
+  "title": "BREAD Research Experiment Record",
+  "description": "Evidence contract for a BDS research experiment. Confidence is separate from claim_type and BREAD comparison parity.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "id",
+    "target",
+    "question",
+    "methodology",
+    "input_conditions",
+    "procedure",
+    "observations",
+    "claim_type",
+    "confidence",
+    "evidence_domain",
+    "repetitions",
+    "reproducibility",
+    "bread_comparison",
+    "limitations",
+    "provenance",
+    "methods",
+    "interpretation"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "target": {
+      "$ref": "#/$defs/target"
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1
+    },
+    "methodology": {
+      "type": "string",
+      "minLength": 1
+    },
+    "input_conditions": {
+      "type": "object"
+    },
+    "procedure": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/observation"
+      }
+    },
+    "claim_type": {
+      "enum": ["question", "hypothesis", "observation", "conclusion"]
+    },
+    "confidence": {
+      "enum": ["UNVERIFIED", "OBSERVED", "REPEATED", "CROSS_VALIDATED", "VERIFIED"]
+    },
+    "evidence_domain": {
+      "enum": ["behavioral", "static_binary"]
+    },
+    "repetitions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "reproducibility": {
+      "$ref": "#/$defs/reproducibility"
+    },
+    "bread_comparison": {
+      "$ref": "#/$defs/bread_comparison"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "provenance": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/provenance_tag"
+      }
+    },
+    "methods": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/method"
+      }
+    },
+    "interpretation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reproduction": {
+      "$ref": "#/$defs/reproduction"
+    },
+    "owner_promotion": {
+      "$ref": "#/$defs/owner_promotion"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "evidence_domain": {"const": "behavioral"},
+          "confidence": {
+            "enum": ["REPEATED", "CROSS_VALIDATED", "VERIFIED"]
+          }
+        },
+        "required": ["evidence_domain", "confidence"]
+      },
+      "then": {
+        "properties": {
+          "repetitions": {"minimum": 3}
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "confidence": {"enum": ["OBSERVED", "REPEATED", "CROSS_VALIDATED", "VERIFIED"]}
+        },
+        "required": ["confidence"]
+      },
+      "then": {
+        "properties": {
+          "observations": {"minItems": 1}
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "confidence": {"enum": ["CROSS_VALIDATED", "VERIFIED"]}
+        },
+        "required": ["confidence"]
+      },
+      "then": {
+        "properties": {
+          "methods": {"minItems": 2}
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "confidence": {"const": "VERIFIED"}
+        },
+        "required": ["confidence"]
+      },
+      "then": {
+        "required": ["reproduction", "owner_promotion"],
+        "properties": {
+          "reproduction": {
+            "required": ["clean_checkout", "separate_run", "run_id"],
+            "properties": {
+              "clean_checkout": {"const": true},
+              "separate_run": {"const": true}
+            }
+          },
+          "owner_promotion": {
+            "required": ["promoted", "owner", "promoted_at", "evidence_reviewed"],
+            "properties": {
+              "promoted": {"const": true},
+              "evidence_reviewed": {"const": true}
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "evidence_domain": {"const": "behavioral"},
+          "confidence": {"const": "VERIFIED"}
+        },
+        "required": ["evidence_domain", "confidence"]
+      },
+      "then": {
+        "properties": {
+          "reproduction": {
+            "required": ["fresh_fixture_copy", "fresh_server_process"],
+            "properties": {
+              "fresh_fixture_copy": {"const": true},
+              "fresh_server_process": {"const": true}
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "target": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["bds_version", "bds_build", "platform", "architecture", "binary_sha256"],
+      "properties": {
+        "bds_version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Exact BDS version/build string, or N/A only for synthetic fixtures."
+        },
+        "bds_build": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Exact build identifier, unknown, or N/A for synthetic fixtures."
+        },
+        "platform": {
+          "type": "string",
+          "minLength": 1
+        },
+        "architecture": {
+          "type": "string",
+          "minLength": 1
+        },
+        "binary_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["description"],
+      "properties": {
+        "description": {"type": "string", "minLength": 1},
+        "value": {},
+        "timestamp": {"type": "string"}
+      }
+    },
+    "reproducibility": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["inputs_recorded", "procedure_recorded", "environment_recorded"],
+      "properties": {
+        "inputs_recorded": {"type": "boolean"},
+        "procedure_recorded": {"type": "boolean"},
+        "environment_recorded": {"type": "boolean"},
+        "notes": {"type": "string"}
+      }
+    },
+    "bread_comparison": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["status", "scope"],
+      "properties": {
+        "status": {
+          "enum": ["not_compared", "match", "partial", "mismatch", "inconclusive"]
+        },
+        "scope": {
+          "type": ["string", "null"]
+        },
+        "notes": {"type": "string"}
+      }
+    },
+    "provenance_tag": {
+      "enum": [
+        "bds_dump",
+        "behavior_pack",
+        "runtime_observation",
+        "binary_analysis",
+        "community_reference",
+        "differential_test"
+      ]
+    },
+    "method": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["method_id", "evidence_type", "tool", "independent"],
+      "properties": {
+        "method_id": {"type": "string", "minLength": 1},
+        "evidence_type": {"$ref": "#/$defs/provenance_tag"},
+        "tool": {"type": "string", "minLength": 1},
+        "independent": {"type": "boolean"},
+        "description": {"type": "string"}
+      }
+    },
+    "reproduction": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["clean_checkout", "separate_run", "run_id"],
+      "properties": {
+        "clean_checkout": {"type": "boolean"},
+        "separate_run": {"type": "boolean"},
+        "run_id": {"type": "string", "minLength": 1},
+        "fresh_fixture_copy": {"type": "boolean"},
+        "fresh_server_process": {"type": "boolean"},
+        "notes": {"type": "string"}
+      }
+    },
+    "owner_promotion": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Only the repository owner may create a true promotion record. Agents and automation must not populate this as promoted.",
+      "required": ["promoted", "owner", "promoted_at", "evidence_reviewed"],
+      "properties": {
+        "promoted": {"type": "boolean"},
+        "owner": {"type": "string", "minLength": 1},
+        "promoted_at": {"type": "string", "format": "date-time"},
+        "evidence_reviewed": {"type": "boolean"},
+        "notes": {"type": "string"}
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "status": "observed",
+  "runner": {
+    "label": "ubuntu-24.04",
+    "architecture": "x64",
+    "public_capacity": {
+      "cpus": 4,
+      "memory_gb": 16,
+      "planning_disk_gb": 14
+    },
+    "private_capacity": {
+      "cpus": 2,
+      "memory_gb": 8,
+      "planning_disk_gb": 14
+    },
+    "disk_observation_r0": "145 GB total / 85 GB available in one run; not a guaranteed allocation"
+  },
+  "tools": {
+    "gcc": "13.3.0",
+    "binutils": "2.42",
+    "readelf": "2.42",
+    "objdump": "2.42",
+    "file": "5.45",
+    "python": "3.12.3",
+    "jsonschema": "4.26.0"
+  },
+  "actions": {
+    "actions/checkout": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "actions/upload-artifact": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+    "actions/setup-python": "ece7cb06caefa5fff74198d8649806c4678c61a1"
+  },
+  "notes": [
+    "Tool versions reflect the R0 runner observation on 2026-12-29 except CI-only tooling added for R1.",
+    "Actions are pinned to verified full commit SHAs in workflow files."
+  ]
+}

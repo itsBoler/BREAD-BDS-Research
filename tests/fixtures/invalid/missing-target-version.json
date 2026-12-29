@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "id": "invalid-missing-target-version-001",
+  "target": {
+    "bds_build": "N/A",
+    "platform": "linux",
+    "architecture": "x86_64",
+    "binary_sha256": "3417b51159b67dbeb4328aa1768aeb1344fdb062de725a30b261af7449255426"
+  },
+  "claim": "A finding missing its target version.",
+  "claim_type": "observation",
+  "confidence": "OBSERVED",
+  "evidence_domain": "static_binary",
+  "methodology": "Synthetic validation fixture.",
+  "input_conditions": {
+    "fixture": "synthetic"
+  },
+  "observed_result": "Synthetic observation.",
+  "interpretation": "Invalid because the target version is required.",
+  "reproducibility": {
+    "inputs_recorded": true,
+    "procedure_recorded": true,
+    "environment_recorded": true
+  },
+  "bread_comparison": {
+    "status": "not_compared",
+    "scope": null
+  },
+  "limitations": [
+    "Invalid fixture."
+  ],
+  "provenance": [
+    "binary_analysis"
+  ],
+  "methods": [
+    {
+      "method_id": "readelf",
+      "evidence_type": "binary_analysis",
+      "tool": "readelf",
+      "independent": true
+    }
+  ],
+  "repetitions": 1
+}

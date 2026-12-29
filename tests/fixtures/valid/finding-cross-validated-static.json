@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "id": "example-finding-cross-validated-static-001",
+  "target": {
+    "bds_version": "N/A",
+    "bds_build": "N/A",
+    "platform": "linux",
+    "architecture": "x86_64",
+    "binary_sha256": "3417b51159b67dbeb4328aa1768aeb1344fdb062de725a30b261af7449255426"
+  },
+  "claim": "The synthetic fixture contains the add_values function at the reported address.",
+  "claim_type": "observation",
+  "confidence": "CROSS_VALIDATED",
+  "evidence_domain": "static_binary",
+  "methodology": "Compared readelf symbol metadata with radare2 analysis of the same fixture.",
+  "input_conditions": {
+    "fixture": "synthetic ELF fixture"
+  },
+  "observed_result": "Both tools identify add_values in the fixture.",
+  "interpretation": "Two independent static tools agree on the function presence.",
+  "reproducibility": {
+    "inputs_recorded": true,
+    "procedure_recorded": true,
+    "environment_recorded": true
+  },
+  "bread_comparison": {
+    "status": "not_compared",
+    "scope": null
+  },
+  "limitations": [
+    "Synthetic fixture only; no BDS binary or behavior is involved."
+  ],
+  "provenance": [
+    "binary_analysis"
+  ],
+  "methods": [
+    {
+      "method_id": "readelf-symbols",
+      "evidence_type": "binary_analysis",
+      "tool": "readelf",
+      "independent": true,
+      "description": "Symbol table inspection."
+    },
+    {
+      "method_id": "radare2-analysis",
+      "evidence_type": "binary_analysis",
+      "tool": "radare2",
+      "independent": true,
+      "description": "Function analysis of the same fixture."
+    }
+  ],
+  "repetitions": 1
+}

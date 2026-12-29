@@ -5,3 +5,7 @@
 # Local temporary files
 *.tmp
 *.log
+
+# Python bytecode
+__pycache__/
+*.pyc
