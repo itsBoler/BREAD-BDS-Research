@@ -1,0 +1,121 @@
+name: BREAD Research - ELF Triage Dry Run
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "R2 dry-run profile (currently only minimal is available)"
+        required: true
+        type: choice
+        options:
+          - minimal
+        default: minimal
+  pull_request:
+    paths:
+      - .github/workflows/elf-triage-dry-run.yml
+      - scripts/record_env.sh
+      - scripts/triage_elf.sh
+      - scripts/build_r2_manifest.py
+      - scripts/check_r2_outputs.py
+      - scripts/validate_records.py
+      - schemas/binary-manifest.schema.json
+      - requirements-ci.txt
+      - tests/fixtures/elf_probe.c
+      - config/toolchain.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bread-elf-triage-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  elf-triage:
+    name: Triage synthetic x64 ELF fixture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    env:
+      RUNNER_LABEL: ubuntu-24.04
+      CHECKOUT_ACTION_SHA: 3d3c42e5aac5ba805825da76410c181273ba90b1
+      SETUP_PYTHON_ACTION_SHA: ece7cb06caefa5fff74198d8649806c4678c61a1
+      UPLOAD_ARTIFACT_ACTION_SHA: cf430e030ddbb5b0abf93d22962f4752f3646cd9
+
+    steps:
+      - name: Checkout research repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12.3
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12.3"
+
+      - name: Install pinned validation dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --no-cache-dir -r requirements-ci.txt
+
+      - name: Record runner environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports/metadata "$RUNNER_TEMP/r2" "$RUNNER_TEMP/r2-build"
+          bash scripts/record_env.sh "$RUNNER_TEMP/r2/environment.json"
+
+      - name: Build synthetic ELF fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcc -O0 -g -fno-inline tests/fixtures/elf_probe.c -o "$RUNNER_TEMP/r2-build/elf_probe"
+          cp "$RUNNER_TEMP/r2-build/elf_probe" "$RUNNER_TEMP/r2-build/elf_probe.stripped"
+          strip "$RUNNER_TEMP/r2-build/elf_probe.stripped"
+          sha256sum "$RUNNER_TEMP/r2-build/elf_probe" "$RUNNER_TEMP/r2-build/elf_probe.stripped"
+
+      - name: Run synthetic ELF triage
+        shell: bash
+        run: |
+          set -euo pipefail
+          INCLUDE_FULL_DISASSEMBLY=1 bash scripts/triage_elf.sh \
+            "$RUNNER_TEMP/r2-build/elf_probe" \
+            reports/metadata/triage-unstripped.json \
+            unstripped
+          INCLUDE_FULL_DISASSEMBLY=1 bash scripts/triage_elf.sh \
+            "$RUNNER_TEMP/r2-build/elf_probe.stripped" \
+            reports/metadata/triage-stripped.json \
+            stripped
+
+      - name: Build report and manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/build_r2_manifest.py \
+            --environment "$RUNNER_TEMP/r2/environment.json" \
+            --reports-dir reports
+
+      - name: Validate binary manifest schema
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/validate_records.py --schema binary-manifest reports/manifest.json
+
+      - name: Check R2 section 5.4 fields and fixture assertions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/check_r2_outputs.py --reports-dir reports
+
+      - name: Upload R2 allowlisted reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bread-elf-triage-${{ github.run_id }}
+          path: |
+            reports/REPORT.md
+            reports/manifest.json
+            reports/metadata/triage-unstripped.json
+            reports/metadata/triage-stripped.json
+          if-no-files-found: error
+          retention-days: 7
