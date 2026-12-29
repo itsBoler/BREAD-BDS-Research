@@ -38,6 +38,8 @@
       "method_id": "readelf-symbols",
       "evidence_type": "binary_analysis",
       "tool": "readelf",
+      "tool_family": "binutils",
+      "decompiler": false,
       "independent": true,
       "description": "Symbol table inspection."
     },
@@ -45,6 +47,8 @@
       "method_id": "radare2-analysis",
       "evidence_type": "binary_analysis",
       "tool": "radare2",
+      "tool_family": "radare2",
+      "decompiler": false,
       "independent": true,
       "description": "Function analysis of the same fixture."
     }

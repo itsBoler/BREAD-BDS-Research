@@ -38,6 +38,8 @@
       "method_id": "readelf-a",
       "evidence_type": "binary_analysis",
       "tool": "readelf",
+      "tool_family": "binutils",
+      "decompiler": false,
       "independent": true,
       "description": "First readelf invocation."
     },
@@ -45,6 +47,8 @@
       "method_id": "readelf-b",
       "evidence_type": "binary_analysis",
       "tool": "readelf",
+      "tool_family": "binutils",
+      "decompiler": false,
       "independent": true,
       "description": "Second readelf invocation of the same tool."
     }

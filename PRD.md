@@ -266,6 +266,14 @@ BREAD parity is recorded independently in `bread_comparison`. It describes compa
 | `CROSS_VALIDATED` | Confirmed by independent evidence | Behavioral: `REPEATED` first, then a second method of a **different evidence type** agrees; two methods of the same evidence type do not count. Static binary facts: two independent tools (e.g., `readelf` and `radare2`) count as independent derivations. |
 | `VERIFIED` | Fully closed finding promoted by the repository owner | Meets all criteria in §9.3 |
 
+Additional enforcement rules:
+
+- `question` and `hypothesis` claims may only use `UNVERIFIED`.
+- For behavioral cross-validation, `behavior_pack` and `bds_dump` count as one evidence type, and `community_reference` never counts.
+- Static binary methods declare a controlled `tool_family` and whether a `decompiler` was used. Two tools in the same family (for example `ghidra` and `ghidra-headless`) are not independent families. `VERIFIED` static claims require at least one independent non-decompiler method.
+- `VERIFIED` requires all reproducibility flags true, plus `script_commit`, fixture/input hashes, tool versions, and both raw and normalized observations.
+- Owner promotion requires `owner: "itsBoler"` and a `promoted_at` date-time that includes a time and timezone.
+
 ### 9.3 VERIFIED criteria
 
 A finding may be promoted to `VERIFIED` only when **all** of the following hold:
@@ -342,6 +350,8 @@ A finding may be promoted to `VERIFIED` only when **all** of the following hold:
       "method_id": "readelf-symbols",
       "evidence_type": "binary_analysis",
       "tool": "readelf",
+      "tool_family": "binutils",
+      "decompiler": false,
       "independent": true
     }
   ],

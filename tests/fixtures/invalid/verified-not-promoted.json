@@ -21,7 +21,24 @@
   "reproducibility": {
     "inputs_recorded": true,
     "procedure_recorded": true,
-    "environment_recorded": true
+    "environment_recorded": true,
+    "script_commit": "8c5556705e1d11468bcdebcada0d856f04246453",
+    "input_hashes": [
+      {
+        "name": "fixture",
+        "sha256": "3417b51159b67dbeb4328aa1768aeb1344fdb062de725a30b261af7449255426"
+      }
+    ],
+    "tool_versions": {
+      "gcc": "13.3.0",
+      "readelf": "2.42"
+    },
+    "raw_observations": [
+      "synthetic raw output"
+    ],
+    "normalized_observations": [
+      "synthetic normalized output"
+    ]
   },
   "bread_comparison": {
     "status": "not_compared",

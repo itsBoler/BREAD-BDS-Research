@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from datetime import datetime
 from functools import lru_cache
@@ -19,6 +20,19 @@ SCHEMA_FILES = {
     "finding": ROOT / "schemas" / "finding.schema.json",
     "binary-manifest": ROOT / "schemas" / "binary-manifest.schema.json",
 }
+
+BEHAVIORAL_EVIDENCE_GROUPS = {
+    "runtime_observation": "runtime_observation",
+    "behavior_pack": "dump",
+    "bds_dump": "dump",
+    "binary_analysis": "binary_analysis",
+    "differential_test": "differential_test",
+}
+
+DATE_TIME_RE = re.compile(
+    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+    r"(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+)
 
 
 @lru_cache(maxsize=None)
@@ -40,7 +54,7 @@ def _path_string(path: Any) -> str:
 
 
 def _valid_datetime(value: Any) -> bool:
-    if not isinstance(value, str):
+    if not isinstance(value, str) or not DATE_TIME_RE.match(value):
         return False
     try:
         datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -59,6 +73,12 @@ def semantic_errors(record: dict[str, Any], schema_name: str) -> list[str]:
     confidence = record.get("confidence")
     repetitions = record.get("repetitions")
     methods = record.get("methods")
+    claim_type = record.get("claim_type")
+
+    if claim_type in {"question", "hypothesis"} and confidence != "UNVERIFIED":
+        errors.append(
+            "question and hypothesis claims may only use UNVERIFIED confidence"
+        )
 
     if (
         domain == "behavioral"
@@ -74,29 +94,41 @@ def semantic_errors(record: dict[str, Any], schema_name: str) -> list[str]:
         independent_methods = [
             method
             for method in (methods if isinstance(methods, list) else [])
-            if isinstance(method, dict) and method.get("independent") is True
+            if isinstance(method, dict)
+            and method.get("independent") is True
+            and method.get("evidence_type") != "community_reference"
         ]
         if domain == "behavioral":
-            evidence_types = {
-                method.get("evidence_type")
+            evidence_groups = {
+                BEHAVIORAL_EVIDENCE_GROUPS.get(method.get("evidence_type"))
                 for method in independent_methods
-                if isinstance(method.get("evidence_type"), str)
+                if method.get("evidence_type") in BEHAVIORAL_EVIDENCE_GROUPS
             }
-            if len(evidence_types) < 2:
+            evidence_groups.discard(None)
+            if len(evidence_groups) < 2:
                 errors.append(
                     "behavioral CROSS_VALIDATED/VERIFIED requires two independent methods "
-                    "with different evidence_type values"
+                    "from different non-community evidence groups "
+                    "(behavior_pack and bds_dump count as one)"
                 )
         elif domain == "static_binary":
-            tools = {
-                str(method.get("tool", "")).strip().lower()
+            tool_families = {
+                method.get("tool_family")
                 for method in independent_methods
-                if str(method.get("tool", "")).strip()
+                if isinstance(method.get("tool_family"), str)
+                and method.get("tool_family")
             }
-            if len(tools) < 2:
+            if len(tool_families) < 2:
                 errors.append(
                     "static_binary CROSS_VALIDATED/VERIFIED requires two independent methods "
-                    "from distinct tools"
+                    "from distinct tool_family values"
+                )
+            if confidence == "VERIFIED" and not any(
+                method.get("decompiler") is False for method in independent_methods
+            ):
+                errors.append(
+                    "static_binary VERIFIED requires at least one independent "
+                    "non-decompiler method"
                 )
 
     bread_comparison = record.get("bread_comparison")

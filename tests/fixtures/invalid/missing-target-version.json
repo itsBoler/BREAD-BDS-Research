@@ -37,6 +37,8 @@
       "method_id": "readelf",
       "evidence_type": "binary_analysis",
       "tool": "readelf",
+      "tool_family": "binutils",
+      "decompiler": false,
       "independent": true
     }
   ],
