@@ -2,7 +2,7 @@
 
 - **Roadmap ID:** `ROADMAP-2026-12-30-01`
 - **Date:** 2026-12-30
-- **Status:** R0 committed; smoke run pending; R1 is next
+- **Status:** R0 complete; R1 next
 - **Baseline commit:** `a7cdcbe`
 - **Companion documents:** `docs/INITIAL_AUDIT.md`, `docs/TOOLCHAIN_ASSESSMENT.md`, `PRD.md`
 
@@ -86,7 +86,7 @@ Notes:
 - The report records actual runner capacity, not only the documentation claim.
 - The workflow remains `contents: read`, manual-only, and bounded by `timeout-minutes`.
 
-**Evidence / confidence:** `OBSERVED` after a successful run; no BDS involved.
+**Evidence / confidence:** `OBSERVED` — run `52580673734` succeeded; see `docs/R0_RESULT.md`. No BDS involved.
 
 ### R1 — Evidence contract, schemas, and registries
 
