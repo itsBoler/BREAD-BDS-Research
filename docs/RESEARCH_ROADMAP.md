@@ -2,7 +2,7 @@
 
 - **Roadmap ID:** `ROADMAP-2026-12-30-01`
 - **Date:** 2026-12-30
-- **Status:** R0 complete; R1 next
+- **Status:** R0 and R1 complete; R2 next
 - **Baseline commit:** `a7cdcbe`
 - **Companion documents:** `docs/INITIAL_AUDIT.md`, `docs/TOOLCHAIN_ASSESSMENT.md`, `PRD.md`
 
@@ -17,7 +17,7 @@
 
 ## 2. Milestone overview
 
-The PRD milestone IDs are retained where possible. R2 is inserted as a no-BDS precursor to the PRD's binary-triage milestone; it does not replace the BDS-specific triage work. After R0's smoke run passes, **R1 is the next milestone**; R2 follows R1.
+The PRD milestone IDs are retained where possible. R2 is inserted as a no-BDS precursor to the PRD's binary-triage milestone; it does not replace the BDS-specific triage work. R1 is complete; **R2 is next**.
 
 | Roadmap ID | PRD mapping | Milestone | Priority | Depends on | Primary output |
 |---|---|---|---|---|---|
@@ -326,7 +326,7 @@ R3 (BDS data extraction) is blocked by legal/acquisition and runtime unknowns. R
 
 ## 6. Prioritization rationale and explicit non-goals
 
-**Do first:** R0 and R1. They are small, unblock every track, and prevent building on an invisible workflow or contradictory evidence schema. Once the R0 smoke run passes, R1 is the next milestone.
+**Do first:** R0 and R1 are complete. They unblocked every track and established a runnable workflow and validated evidence contract.
 
 **Then:** R2 after R1, because it is the smallest executable research workflow that exercises real pipeline mechanics without external legal/runtime dependencies.
 
