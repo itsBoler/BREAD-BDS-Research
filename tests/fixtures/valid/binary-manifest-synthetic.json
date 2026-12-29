@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "analysis_id": "elf-triage-dry-run-synthetic-001",
+  "experiment_id": "elf-triage-dry-run",
+  "target": {
+    "bds_version": "N/A",
+    "bds_build": "N/A",
+    "platform": "linux",
+    "architecture": "x86_64",
+    "binary_sha256": "3417b51159b67dbeb4328aa1768aeb1344fdb062de725a30b261af7449255426"
+  },
+  "methodology": "Compiled a synthetic fixture and inspected ELF metadata with readelf.",
+  "toolchain": {
+    "gcc": "13.3.0",
+    "readelf": "2.42"
+  },
+  "observations": {
+    "format": "ELF 64-bit LSB PIE",
+    "architecture": "x86-64",
+    "symbols": [
+      "add_values",
+      "main"
+    ]
+  },
+  "limitations": [
+    "Synthetic fixture only; no BDS binary or behavioral claim."
+  ],
+  "provenance": [
+    "binary_analysis"
+  ]
+}

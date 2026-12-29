@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "id": "example-experiment-observed-001",
+  "target": {
+    "bds_version": "N/A",
+    "bds_build": "N/A",
+    "platform": "linux",
+    "architecture": "x86_64",
+    "binary_sha256": "3417b51159b67dbeb4328aa1768aeb1344fdb062de725a30b261af7449255426"
+  },
+  "question": "Did the synthetic ELF fixture expose the expected symbols?",
+  "methodology": "Compiled the harmless fixture and inspected its symbol table with readelf.",
+  "input_conditions": {
+    "fixture": "tests/fixtures/elf_probe.c"
+  },
+  "procedure": [
+    "Compile with -O0 -g -fno-inline.",
+    "Run readelf -Ws on the fixture."
+  ],
+  "observations": [
+    {
+      "description": "readelf reported the local function add_values and global function main."
+    }
+  ],
+  "claim_type": "observation",
+  "confidence": "OBSERVED",
+  "evidence_domain": "static_binary",
+  "repetitions": 1,
+  "reproducibility": {
+    "inputs_recorded": true,
+    "procedure_recorded": true,
+    "environment_recorded": true
+  },
+  "bread_comparison": {
+    "status": "not_compared",
+    "scope": null
+  },
+  "limitations": [
+    "Synthetic fixture only; no BDS binary or behavioral claim."
+  ],
+  "provenance": [
+    "binary_analysis"
+  ],
+  "methods": [
+    {
+      "method_id": "readelf-symbols",
+      "evidence_type": "binary_analysis",
+      "tool": "readelf",
+      "tool_family": "binutils",
+      "decompiler": false,
+      "independent": true,
+      "description": "Symbol table inspection."
+    }
+  ],
+  "interpretation": "Both expected fixture symbols are present in the unstripped binary."
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "id": "invalid-unknown-confidence-001",
+  "target": {
+    "bds_version": "N/A",
+    "bds_build": "N/A",
+    "platform": "linux",
+    "architecture": "x86_64",
+    "binary_sha256": "3417b51159b67dbeb4328aa1768aeb1344fdb062de725a30b261af7449255426"
+  },
+  "claim": "A finding with an unknown confidence label.",
+  "claim_type": "observation",
+  "confidence": "CERTAIN",
+  "evidence_domain": "static_binary",
+  "methodology": "Synthetic validation fixture.",
+  "input_conditions": {},
+  "observed_result": "Synthetic observation.",
+  "interpretation": "Invalid because the confidence label is unknown.",
+  "reproducibility": {
+    "inputs_recorded": true,
+    "procedure_recorded": true,
+    "environment_recorded": true
+  },
+  "bread_comparison": {
+    "status": "not_compared",
+    "scope": null
+  },
+  "limitations": [],
+  "provenance": [
+    "binary_analysis"
+  ],
+  "methods": [],
+  "repetitions": 1
+}

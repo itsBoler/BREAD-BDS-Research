@@ -1,0 +1,73 @@
+name: BREAD Research - Validate Evidence Records
+
+on:
+  push:
+    paths:
+      - .github/workflows/validate-records.yml
+      - schemas/**
+      - scripts/**
+      - tests/**
+      - config/**
+      - requirements-ci.txt
+      - docs/**
+      - PRD.md
+      - WORKFLOW_SPEC.md
+      - GITHUB_ACTIONS_GUIDE.md
+      - README.md
+  pull_request:
+    paths:
+      - .github/workflows/validate-records.yml
+      - schemas/**
+      - scripts/**
+      - tests/**
+      - config/**
+      - requirements-ci.txt
+      - docs/**
+      - PRD.md
+      - WORKFLOW_SPEC.md
+      - GITHUB_ACTIONS_GUIDE.md
+      - README.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bread-validate-records-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate evidence schemas and sample records
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout research repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12.3
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12.3"
+
+      - name: Install pinned validation dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --no-cache-dir -r requirements-ci.txt
+
+      - name: Run schema and semantic tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -v
+
+      - name: Validate sample records via CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/validate_records.py --schema experiment tests/fixtures/valid/experiment-observed.json
+          python3 scripts/validate_records.py --schema finding tests/fixtures/valid/finding-observed.json tests/fixtures/valid/finding-cross-validated-static.json
+          python3 scripts/validate_records.py --schema binary-manifest tests/fixtures/valid/binary-manifest-synthetic.json

@@ -1,0 +1,6 @@
+{
+  "schema_version": "1.0",
+  "status": "pending",
+  "notes": "No BDS builds are registered. The lawful acquisition path and version/hash verification are pending; do not add guessed versions or hashes.",
+  "versions": []
+}

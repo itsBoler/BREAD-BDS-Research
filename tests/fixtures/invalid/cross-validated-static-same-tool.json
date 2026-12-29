@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "id": "invalid-cross-validated-static-001",
+  "target": {
+    "bds_version": "N/A",
+    "bds_build": "N/A",
+    "platform": "linux",
+    "architecture": "x86_64",
+    "binary_sha256": "3417b51159b67dbeb4328aa1768aeb1344fdb062de725a30b261af7449255426"
+  },
+  "claim": "A synthetic static fact with the same tool listed twice.",
+  "claim_type": "observation",
+  "confidence": "CROSS_VALIDATED",
+  "evidence_domain": "static_binary",
+  "methodology": "Ran readelf twice instead of two independent tools.",
+  "input_conditions": {
+    "fixture": "synthetic"
+  },
+  "observed_result": "readelf reported the fixture symbols.",
+  "interpretation": "This record is invalid because static binary facts require two independent tools.",
+  "reproducibility": {
+    "inputs_recorded": true,
+    "procedure_recorded": true,
+    "environment_recorded": true
+  },
+  "bread_comparison": {
+    "status": "not_compared",
+    "scope": null
+  },
+  "limitations": [
+    "Invalid fixture used to test independent static tools."
+  ],
+  "provenance": [
+    "binary_analysis"
+  ],
+  "methods": [
+    {
+      "method_id": "readelf-a",
+      "evidence_type": "binary_analysis",
+      "tool": "readelf",
+      "tool_family": "binutils",
+      "decompiler": false,
+      "independent": true,
+      "description": "First readelf invocation."
+    },
+    {
+      "method_id": "readelf-b",
+      "evidence_type": "binary_analysis",
+      "tool": "readelf",
+      "tool_family": "binutils",
+      "decompiler": false,
+      "independent": true,
+      "description": "Second readelf invocation of the same tool."
+    }
+  ],
+  "repetitions": 2
+}
