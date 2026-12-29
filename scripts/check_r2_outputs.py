@@ -39,12 +39,22 @@ def check_manifest_fields(manifest: dict[str, Any], reports_dir: Path) -> list[s
     if not isinstance(repository, dict):
         errors.append("manifest.repository is required by R2 section 5.4")
     else:
-        for field in ("commit_sha", "workflow", "run_id", "run_attempt"):
+        for field in (
+            "commit_sha",
+            "head_sha",
+            "event_name",
+            "workflow",
+            "run_id",
+            "run_attempt",
+        ):
             if field not in repository:
                 errors.append(f"manifest.repository.{field} is required")
-        if not re.fullmatch(r"[0-9a-f]{7,40}", str(repository.get("commit_sha", ""))):
-            errors.append("manifest.repository.commit_sha must be 7-40 lowercase hex characters")
-        for field in ("workflow", "run_id"):
+        for field in ("commit_sha", "head_sha"):
+            if not re.fullmatch(r"[0-9a-f]{7,40}", str(repository.get(field, ""))):
+                errors.append(
+                    f"manifest.repository.{field} must be 7-40 lowercase hex characters"
+                )
+        for field in ("event_name", "workflow", "run_id"):
             if not isinstance(repository.get(field), str) or not repository.get(field):
                 errors.append(f"manifest.repository.{field} must be a non-empty string")
         if not isinstance(repository.get("run_attempt"), int) or repository.get("run_attempt", 0) < 1:
@@ -60,8 +70,18 @@ def check_manifest_fields(manifest: dict[str, Any], reports_dir: Path) -> list[s
         for field in ("label", "os", "architecture", "memory", "disk"):
             if not isinstance(runner.get(field), str) or not runner.get(field):
                 errors.append(f"manifest.runner.{field} must be a non-empty string")
+            elif field in {"memory", "disk"} and runner.get(field, "").strip().lower().startswith("unknown"):
+                errors.append(f"manifest.runner.{field} must not be unknown")
         if not isinstance(runner.get("cpu_count"), int) or runner.get("cpu_count", 0) < 1:
             errors.append("manifest.runner.cpu_count must be an integer >= 1")
+
+    target = manifest.get("target")
+    if not isinstance(target, dict):
+        errors.append("manifest.target is required")
+    else:
+        for field in ("binary_sha256", "stripped_binary_sha256"):
+            if not re.fullmatch(r"[0-9a-f]{64}", str(target.get(field, ""))):
+                errors.append(f"manifest.target.{field} must be 64 lowercase hex characters")
 
     toolchain = manifest.get("toolchain")
     if not isinstance(toolchain, dict):
@@ -119,6 +139,39 @@ def check_manifest_fields(manifest: dict[str, Any], reports_dir: Path) -> list[s
     else:
         if observations.get("synthetic_fixture_only") is not True:
             errors.append("manifest.observations.synthetic_fixture_only must be true")
+        determinism = observations.get("determinism")
+        if not isinstance(determinism, dict):
+            errors.append("manifest.observations.determinism is required")
+        else:
+            if determinism.get("checked") is not True or determinism.get("passed") is not True:
+                errors.append("same-run determinism check must be checked and passed")
+            fixtures = determinism.get("fixtures")
+            if not isinstance(fixtures, dict):
+                errors.append("manifest.observations.determinism.fixtures is required")
+            else:
+                for label in ("unstripped", "stripped"):
+                    result = fixtures.get(label)
+                    if not isinstance(result, dict) or not (
+                        result.get("sha256_equal") is True
+                        and result.get("semantic_fields_equal") is True
+                    ):
+                        errors.append(f"determinism check did not pass for {label}")
+
+        resources = observations.get("resources")
+        if not isinstance(resources, dict):
+            errors.append("manifest.observations.resources is required")
+        else:
+            for field in ("job_wall_time_seconds", "working_disk_bytes", "output_size_bytes"):
+                if not isinstance(resources.get(field), int) or resources.get(field, -1) < 0:
+                    errors.append(f"manifest.observations.resources.{field} must be an integer >= 0")
+            for field in ("job_started_at", "job_measured_at"):
+                if not isinstance(resources.get(field), str) or not resources.get(field):
+                    errors.append(f"manifest.observations.resources.{field} must be a non-empty string")
+            if resources.get("working_disk_bytes", 0) <= 0:
+                errors.append("manifest.observations.resources.working_disk_bytes must be positive")
+            if resources.get("output_size_bytes", 0) <= 0:
+                errors.append("manifest.observations.resources.output_size_bytes must be positive")
+
         for label in ("unstripped", "stripped"):
             fixture = observations.get(label)
             if not isinstance(fixture, dict):
@@ -159,14 +212,16 @@ def check_artifacts(reports_dir: Path) -> list[str]:
     return errors
 
 
-def check_fixture_assertions(reports_dir: Path) -> list[str]:
+def check_fixture_assertions(reports_dir: Path, manifest: dict[str, Any]) -> list[str]:
     errors: list[str] = []
+    triage_records: dict[str, dict[str, Any]] = {}
     for label, expected_symtab in (("unstripped", True), ("stripped", False)):
         path = reports_dir / "metadata" / f"triage-{label}.json"
         if not path.is_file():
             errors.append(f"missing triage output: {path}")
             continue
         triage = json.loads(path.read_text(encoding="utf-8"))
+        triage_records[label] = triage
         observations = triage.get("observations", {})
         if observations.get("symtab_present") is not expected_symtab:
             errors.append(
@@ -182,6 +237,14 @@ def check_fixture_assertions(reports_dir: Path) -> list[str]:
         if expected_symtab:
             if symbols.get("has_add_values") is not True or symbols.get("has_main") is not True:
                 errors.append("unstripped fixture must report add_values and main")
+
+    target = manifest.get("target", {})
+    if "unstripped" in triage_records:
+        if target.get("binary_sha256") != triage_records["unstripped"]["binary"]["sha256"]:
+            errors.append("manifest.target.binary_sha256 must match unstripped fixture")
+    if "stripped" in triage_records:
+        if target.get("stripped_binary_sha256") != triage_records["stripped"]["binary"]["sha256"]:
+            errors.append("manifest.target.stripped_binary_sha256 must match stripped fixture")
     return errors
 
 
@@ -204,7 +267,7 @@ def main(argv: list[str] | None = None) -> int:
     errors = []
     errors.extend(check_manifest_fields(manifest, args.reports_dir))
     errors.extend(check_artifacts(args.reports_dir))
-    errors.extend(check_fixture_assertions(args.reports_dir))
+    errors.extend(check_fixture_assertions(args.reports_dir, manifest))
 
     if errors:
         print("FAIL: R2 output checks failed")

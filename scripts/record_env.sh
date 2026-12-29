@@ -45,10 +45,21 @@ def commit_sha():
     return proc.stdout.strip()
 
 
+commit = commit_sha()
+event_name = os.environ.get("EVENT_NAME", os.environ.get("GITHUB_EVENT_NAME", "local"))
+pull_request_head_sha = os.environ.get("PULL_REQUEST_HEAD_SHA", "").strip()
+head_sha = (
+    pull_request_head_sha
+    if event_name == "pull_request" and pull_request_head_sha
+    else commit
+)
+
 environment = {
     "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     "repository": {
-        "commit_sha": commit_sha(),
+        "commit_sha": commit,
+        "head_sha": head_sha,
+        "event_name": event_name,
         "workflow": os.environ.get("GITHUB_WORKFLOW", "local"),
         "run_id": os.environ.get("GITHUB_RUN_ID", "local"),
         "run_attempt": max(1, int(os.environ.get("GITHUB_RUN_ATTEMPT", "1") or "1")),

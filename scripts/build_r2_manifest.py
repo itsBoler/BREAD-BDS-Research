@@ -7,6 +7,7 @@ import argparse
 import copy
 import hashlib
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,18 @@ def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def directory_bytes(path: Path) -> int:
+    if not path.exists():
+        return 0
+    if path.is_file():
+        return path.stat().st_size
+    return sum(
+        child.stat().st_size
+        for child in path.rglob("*")
+        if child.is_file() and not child.is_symlink()
+    )
+
+
 def observation_summary(triage: dict[str, Any]) -> dict[str, Any]:
     observations = copy.deepcopy(triage["observations"])
     disassembly = observations.get("disassembly")
@@ -31,7 +44,13 @@ def observation_summary(triage: dict[str, Any]) -> dict[str, Any]:
     return observations
 
 
-def build_report(environment: dict[str, Any], unstripped: dict[str, Any], stripped: dict[str, Any]) -> str:
+def build_report(
+    environment: dict[str, Any],
+    unstripped: dict[str, Any],
+    stripped: dict[str, Any],
+    determinism: dict[str, Any],
+    job_wall_time_seconds: int,
+) -> str:
     runner = environment["runner"]
     tools = environment["toolchain"]["tools"]
     actions = environment["toolchain"]["actions"]
@@ -62,9 +81,14 @@ def build_report(environment: dict[str, Any], unstripped: dict[str, Any], stripp
         "",
         f"- Analysis ID: `elf-triage-dry-run-{repo['run_id']}`",
         f"- Commit SHA: `{repo['commit_sha']}`",
+        f"- Head SHA: `{repo.get('head_sha', repo['commit_sha'])}`",
+        f"- Event: `{repo.get('event_name', 'unknown')}`",
         f"- Workflow: `{repo['workflow']}`",
         f"- Run ID / attempt: `{repo['run_id']}` / `{repo['run_attempt']}`",
         f"- Timestamp: `{environment['timestamp']}`",
+        f"- Job wall time at manifest build: `{job_wall_time_seconds}` seconds",
+        f"- Stripped fixture SHA-256: `{stripped['binary']['sha256']}`",
+        f"- Same-run determinism check passed: `{determinism.get('passed')}`",
         "",
         "## Runner",
         "",
@@ -93,6 +117,11 @@ def build_report(environment: dict[str, Any], unstripped: dict[str, Any], stripp
         "",
         *fixture_rows(stripped),
         "",
+        "## Resource and determinism notes",
+        "",
+        "- Working-disk and output-size measurements are recorded in `manifest.json` under `observations.resources`.",
+        "- Both fixtures were triaged twice in the same job; hashes and semantic fields were compared.",
+        "",
         "## Limitations",
         "",
         "- Synthetic fixture only; no BDS binary or behavioral claim.",
@@ -115,6 +144,8 @@ def build_manifest(
     environment: dict[str, Any],
     unstripped: dict[str, Any],
     stripped: dict[str, Any],
+    determinism: dict[str, Any],
+    job_resources: dict[str, Any],
 ) -> dict[str, Any]:
     repo = environment["repository"]
     return {
@@ -128,9 +159,13 @@ def build_manifest(
             "architecture": unstripped["observations"]["architecture"],
             "binary_sha256": unstripped["binary"]["sha256"],
             "binary_size_bytes": unstripped["binary"]["size_bytes"],
+            "stripped_binary_sha256": stripped["binary"]["sha256"],
+            "stripped_binary_size_bytes": stripped["binary"]["size_bytes"],
         },
         "repository": {
             "commit_sha": repo["commit_sha"],
+            "head_sha": repo.get("head_sha", repo["commit_sha"]),
+            "event_name": repo.get("event_name", "unknown"),
             "workflow": repo["workflow"],
             "run_id": repo["run_id"],
             "run_attempt": repo["run_attempt"],
@@ -147,11 +182,13 @@ def build_manifest(
         "methodology": (
             "Compile tests/fixtures/elf_probe.c with gcc -O0 -g -fno-inline; "
             "create a stripped copy with strip; run file/readelf/nm/strings/sha256sum "
-            "triage on both copies; run full objdump disassembly only for the synthetic "
-            "fixture in this workflow."
+            "triage twice on both copies and compare hashes/semantic fields; run full "
+            "objdump disassembly only for the synthetic fixture in this workflow."
         ),
         "observations": {
             "synthetic_fixture_only": True,
+            "determinism": determinism,
+            "resources": job_resources,
             "unstripped": observation_summary(unstripped),
             "stripped": observation_summary(stripped),
         },
@@ -194,36 +231,90 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--environment", type=Path, required=True)
     parser.add_argument("--reports-dir", type=Path, required=True)
+    parser.add_argument("--determinism", type=Path, required=True)
+    parser.add_argument("--start-epoch-file", type=Path, required=True)
+    parser.add_argument(
+        "--disk-path",
+        action="append",
+        type=Path,
+        default=[],
+        help="Working path to include in working_disk_bytes (repeatable)",
+    )
     args = parser.parse_args()
 
     environment = json.loads(args.environment.read_text(encoding="utf-8"))
+    determinism = json.loads(args.determinism.read_text(encoding="utf-8"))
     reports_dir = args.reports_dir
     unstripped_path = reports_dir / "metadata" / "triage-unstripped.json"
     stripped_path = reports_dir / "metadata" / "triage-stripped.json"
     unstripped = json.loads(unstripped_path.read_text(encoding="utf-8"))
     stripped = json.loads(stripped_path.read_text(encoding="utf-8"))
 
+    start_epoch = int(args.start_epoch_file.read_text(encoding="utf-8").strip())
+    started_at = datetime.fromtimestamp(start_epoch, timezone.utc)
+    measured_at = datetime.now(timezone.utc)
+    job_wall_time_seconds = max(0, int((measured_at - started_at).total_seconds()))
+
     report_path = reports_dir / "REPORT.md"
     report_path.write_text(
-        build_report(environment, unstripped, stripped),
+        build_report(
+            environment,
+            unstripped,
+            stripped,
+            determinism,
+            job_wall_time_seconds,
+        ),
         encoding="utf-8",
     )
 
-    manifest = build_manifest(environment, unstripped, stripped)
+    base_working_disk_bytes = sum(directory_bytes(path) for path in args.disk_path)
+    job_resources = {
+        "job_wall_time_seconds": job_wall_time_seconds,
+        "job_started_at": started_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "job_measured_at": measured_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "working_disk_bytes": base_working_disk_bytes,
+        "working_disk_note": (
+            "Sum of build, run-temp, and reports directories at manifest build; "
+            "includes the manifest itself."
+        ),
+        "output_size_bytes": 0,
+    }
+
+    manifest = build_manifest(
+        environment,
+        unstripped,
+        stripped,
+        determinism,
+        job_resources,
+    )
     entries = artifact_entries(reports_dir)
     manifest_entry = next(entry for entry in entries if entry["name"] == "manifest.json")
     manifest_entry["size_bytes"] = 0
     manifest["artifacts"] = entries
     manifest_path = reports_dir / "manifest.json"
 
-    for _ in range(10):
+    non_manifest_total = sum(
+        entry["size_bytes"] for entry in entries if entry["name"] != "manifest.json"
+    )
+    for _ in range(20):
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         actual_size = manifest_path.stat().st_size
-        if manifest_entry["size_bytes"] == actual_size:
+        changed = False
+        if manifest_entry["size_bytes"] != actual_size:
+            manifest_entry["size_bytes"] = actual_size
+            changed = True
+        output_size = non_manifest_total + actual_size
+        if job_resources["output_size_bytes"] != output_size:
+            job_resources["output_size_bytes"] = output_size
+            changed = True
+        working_disk = base_working_disk_bytes + actual_size
+        if job_resources["working_disk_bytes"] != working_disk:
+            job_resources["working_disk_bytes"] = working_disk
+            changed = True
+        if not changed:
             break
-        manifest_entry["size_bytes"] = actual_size
     else:
-        raise SystemExit("manifest self-size did not converge")
+        raise SystemExit("manifest self-size/resources did not converge")
 
     print(f"wrote {report_path} and {manifest_path}")
     return 0

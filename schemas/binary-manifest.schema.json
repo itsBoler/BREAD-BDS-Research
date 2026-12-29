@@ -69,6 +69,11 @@
           "type": "string",
           "pattern": "^[0-9a-f]{7,40}$"
         },
+        "head_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "event_name": {"type": "string", "minLength": 1},
         "workflow": {"type": "string", "minLength": 1},
         "run_id": {"type": "string", "minLength": 1},
         "run_attempt": {"type": "integer", "minimum": 1}
@@ -129,6 +134,14 @@
           "pattern": "^[a-f0-9]{64}$"
         },
         "binary_size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stripped_binary_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "stripped_binary_size_bytes": {
           "type": "integer",
           "minimum": 0
         }
