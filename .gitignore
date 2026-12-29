@@ -1,0 +1,7 @@
+# Generated reports and build outputs
+/reports/
+/build/
+
+# Local temporary files
+*.tmp
+*.log

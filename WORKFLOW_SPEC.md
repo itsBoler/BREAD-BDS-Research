@@ -135,6 +135,8 @@ Default artifacts may contain only:
 - reviewed, independently authored `tests/*.json`
 - sanitized error logs
 
+**Named exception (temporary):** `runner-smoke.yml` may upload exactly `reports/runner-report.txt` and `reports/elf-probe-report.txt`. This exception remains only until `runner-smoke.yml` is converted to artifact-policy-compliant outputs; no other `.txt` artifact is permitted by default.
+
 Do not upload:
 
 - BDS binaries/packages
@@ -154,7 +156,7 @@ The active file `/.github/workflows/runner-smoke.yml` only validates the runner.
 3. Click **Run workflow** on the correct branch.
 4. Inspect the job and download the artifact.
 
-The workflow uses `actions/checkout@v7` and `actions/upload-artifact@v7` (major tags available when this document was written). For long-term use, pin actions to verified full commit SHAs and update them deliberately.
+The workflow pins `actions/checkout` to v7.0.1 (`3d3c42e5aac5ba805825da76410c181273ba90b1`) and `actions/upload-artifact` to v7.0.2 (`cf430e030ddbb5b0abf93d22962f4752f3646cd9`). Update pins deliberately after verifying the new SHAs against the official repositories.
 
 ## 9. Definition of done for a research run
 

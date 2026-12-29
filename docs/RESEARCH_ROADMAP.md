@@ -2,22 +2,22 @@
 
 - **Roadmap ID:** `ROADMAP-2026-12-30-01`
 - **Date:** 2026-12-30
-- **Status:** Proposal for review; no implementation started
+- **Status:** R0 committed; smoke run pending; R1 is next
 - **Baseline commit:** `a7cdcbe`
-- **Companion documents:** `docs/INITIAL_AUDIT.md`, `docs/TOOLCHAIN_ASSESSMENT.md`, `docs/PRD.md`
+- **Companion documents:** `docs/INITIAL_AUDIT.md`, `docs/TOOLCHAIN_ASSESSMENT.md`, `PRD.md`
 
 ## 1. Planning assumptions
 
 1. The project will keep the three research tracks independent after a shared foundation: data extraction, binary analysis, and behavioral research.
 2. No BDS binary is acquired until the official source, permissions, checksum trust model, and secret handling are verified.
 3. The current repository is public, so the standard `ubuntu-24.04` runner is assumed to have 4 CPUs / 16 GB RAM / 14 GB disk. If visibility changes to private, assume 2 CPUs / 8 GB RAM / 14 GB disk.
-4. The mission confidence vocabulary is authoritative: `UNVERIFIED`, `OBSERVED`, `REPEATED`, `CROSS_VALIDATED`, `VERIFIED`. The PRD vocabulary must be reconciled before schemas are finalized (recommended two-axis model in `INITIAL_AUDIT.md` §9).
+4. The approved evidence model separates `claim_type` from `confidence` and records BREAD parity separately in `bread_comparison`. Confidence uses `UNVERIFIED`, `OBSERVED`, `REPEATED`, `CROSS_VALIDATED`, `VERIFIED`; `VERIFIED` requires repository-owner promotion and actual reproduction from a clean checkout.
 5. No full-binary Ghidra export, no bulk pseudocode, and no BDS binary in Git or artifacts.
 6. Every milestone must produce a small, reviewable report and a machine-readable manifest.
 
 ## 2. Milestone overview
 
-The PRD milestone IDs are retained where possible. R2 is inserted as a no-BDS precursor to the PRD's binary-triage milestone; it does not replace the BDS-specific triage work.
+The PRD milestone IDs are retained where possible. R2 is inserted as a no-BDS precursor to the PRD's binary-triage milestone; it does not replace the BDS-specific triage work. After R0's smoke run passes, **R1 is the next milestone**; R2 follows R1.
 
 | Roadmap ID | PRD mapping | Milestone | Priority | Depends on | Primary output |
 |---|---|---|---|---|---|
@@ -94,7 +94,7 @@ Notes:
 
 **Scope**
 
-- Resolve the confidence-vocabulary conflict in a short decision record. Recommended: separate `claim_type` from `confidence`, and retain provenance methods as a separate field.
+- Implement the approved evidence model: separate `claim_type` from `confidence`, retain provenance methods as a separate field, and add `bread_comparison` for BREAD parity.
 - Add JSON schemas for experiment records, binary manifests, and findings.
 - Add `config/versions.json` (target BDS builds; no binary payloads) and `config/toolchain.json`.
 - Add validation tests covering valid and invalid records (missing version, missing hash, unknown confidence, missing scope, etc.).
@@ -116,7 +116,7 @@ Notes:
 
 - Compile a small original C fixture in the job, or use an independently authored fixture source committed under `tests/fixtures/`.
 - Produce both an unstripped and a stripped copy to test symbol-availability reporting.
-- Run bounded `file`/hash/`readelf`/`nm`/`objdump`/`strings` triage.
+- Run `file`/hash/`readelf`/`nm`/`objdump`/`strings` triage. Full disassembly is acceptable for this harmless synthetic fixture only; that allowance must not carry over to BDS triage.
 - Emit a human-readable report and a JSON manifest with runner/tool/commit/fixture hashes.
 - Upload only allowlisted report files.
 
@@ -267,7 +267,7 @@ R3 (BDS data extraction) is blocked by legal/acquisition and runtime unknowns. R
 1. **Record environment.** Capture UTC time, repository, commit SHA, run ID, runner OS/arch, `nproc`, `lscpu`, `free -h`, `df -h`, and exact versions of `file`, `readelf`, `objdump`, `nm`, `strings`, `gcc`, and `sha256sum`. Write `reports/environment.json` (or a text report plus manifest field).
 2. **Build fixture.** Compile `tests/fixtures/elf_probe.c` with a documented command into `$RUNNER_TEMP`; create a stripped copy. Record compiler version and both SHA-256 hashes. The fixture source is original and harmless.
 3. **Run triage.** Execute `scripts/triage_elf.sh` on both copies. The script must:
-   - use bounded output (no full-binary `objdump` or unbounded `strings`);
+   - use bounded metadata/string output; full disassembly is permitted only for the synthetic fixture in this workflow, never as a BDS triage default;
    - capture `file`, ELF header, program/section headers, build ID, dynamic dependencies/imports, symbol availability, and a limited string sample;
    - report symbol absence as data, not as an error;
    - emit JSON conforming to the binary-manifest schema and a short `REPORT.md`.
@@ -275,8 +275,8 @@ R3 (BDS data extraction) is blocked by legal/acquisition and runtime unknowns. R
 5. **Upload allowlisted reports only.** Upload exactly:
    - `reports/REPORT.md`
    - `reports/manifest.json`
-   - `reports/triage-unstripped.json`
-   - `reports/triage-stripped.json`
+   - `reports/metadata/triage-unstripped.json`
+   - `reports/metadata/triage-stripped.json`
 
    Never upload `build/`, `$RUNNER_TEMP`, the compiled ELF, or a directory glob such as `path: .`.
 
@@ -311,7 +311,7 @@ R3 (BDS data extraction) is blocked by legal/acquisition and runtime unknowns. R
 | `tests/fixtures/elf_probe.c` | Harmless original fixture source |
 | `schemas/binary-manifest.schema.json` | Manifest schema (from R1) |
 | `config/toolchain.json` | Tool version expectations/record (from R1) |
-| `.gitignore` | Exclude `reports/`, `build/`, temp outputs |
+| `.gitignore` | Already added in R0; excludes `reports/`, `build/`, temp outputs |
 
 ### 5.7 Acceptance checklist for R2
 
@@ -326,9 +326,9 @@ R3 (BDS data extraction) is blocked by legal/acquisition and runtime unknowns. R
 
 ## 6. Prioritization rationale and explicit non-goals
 
-**Do first:** R0 and R1. They are small, unblock every track, and prevent building on an invisible workflow or contradictory evidence schema.
+**Do first:** R0 and R1. They are small, unblock every track, and prevent building on an invisible workflow or contradictory evidence schema. Once the R0 smoke run passes, R1 is the next milestone.
 
-**Then:** R2, because it is the smallest executable research workflow that exercises real pipeline mechanics without external legal/runtime dependencies.
+**Then:** R2 after R1, because it is the smallest executable research workflow that exercises real pipeline mechanics without external legal/runtime dependencies.
 
 **Then:** R3 (data extraction) and R4 (BDS triage) in parallel once the approved acquisition/runtime gate exists; R5 only after R4 and a benchmark; R6 in parallel with binary work once BDS runs.
 

@@ -240,18 +240,56 @@ Do not create every directory before it is needed. Build incrementally according
 
 ## 9. Evidence format and confidence
 
-Every behavioral claim must have a confidence label:
+Every claim or finding records two separate dimensions:
+
+- **`claim_type`**: `question`, `hypothesis`, `observation`, or `conclusion`.
+- **`confidence`**: `UNVERIFIED`, `OBSERVED`, `REPEATED`, `CROSS_VALIDATED`, or `VERIFIED`.
+
+BREAD parity is recorded independently in `bread_comparison`. It describes comparison with the BREAD implementation, not certainty about BDS behavior.
+
+### 9.1 Claim type
+
+| `claim_type` | Meaning |
+|---|---|
+| `question` | An open research question with no proposed answer yet |
+| `hypothesis` | A testable proposal with a prediction and rationale |
+| `observation` | A recorded result from an experiment, dump, or analysis |
+| `conclusion` | An interpretation supported by recorded observations |
+
+### 9.2 Confidence
 
 | Label | Meaning | Minimum evidence |
 |---|---|---|
-| `UNTESTED` | Not tested | Question/note only |
-| `HYPOTHESIS` | A testable proposal | Prediction and rationale |
-| `OBSERVED` | Seen once | One BDS run with recorded input/output |
-| `REPEATED` | Consistent across repeats | At least 3 repetitions under the same conditions |
-| `CROSS_CHECKED` | Confirmed by a second method | Observation plus dump or binary finding |
-| `DIFFERENTIAL_VERIFIED` | Compared against BREAD implementation | Same fixture, result/timing comparison, mismatch record |
+| `UNVERIFIED` | Not confirmed by evidence | Question, note, or hypothesis only |
+| `OBSERVED` | Seen once | One recorded observation or one static derivation, with inputs/outputs |
+| `REPEATED` | Consistent across independent repeats | Behavioral: at least 3 consistent repetitions, each starting from a fresh fixture copy and a fresh server process. Static facts: repeated derivations where meaningful. |
+| `CROSS_VALIDATED` | Confirmed by independent evidence | Behavioral: `REPEATED` first, then a second method of a **different evidence type** agrees; two methods of the same evidence type do not count. Static binary facts: two independent tools (e.g., `readelf` and `radare2`) count as independent derivations. |
+| `VERIFIED` | Fully closed finding promoted by the repository owner | Meets all criteria in §9.3 |
 
-`DIFFERENTIAL_VERIFIED` does not mean the entire system is 1:1; it applies only to the recorded test case.
+### 9.3 VERIFIED criteria
+
+A finding may be promoted to `VERIFIED` only when **all** of the following hold:
+
+1. **Pinned scope:** exact BDS version/build, platform/architecture, binary SHA-256 where applicable, experiment ID, fixture/input hashes, and script commit are recorded.
+2. **Complete record:** methodology, input conditions, raw and normalized observations, tool versions, and limitations are recorded.
+3. **Confidence prerequisite:** behavioral claims must already satisfy both `REPEATED` and `CROSS_VALIDATED`; static binary facts must have independent derivations from two independent tools (e.g., `readelf` and `radare2`) and satisfy cross-validation.
+4. **Actual reproduction:** the result must be reproduced at least once from a clean checkout in a separate run, not merely be reproducible in principle. For behavioral claims, that reproduction uses a fresh fixture copy and a fresh server process.
+5. **No unresolved contradiction:** anomalies are documented and resolved; otherwise the finding remains below `VERIFIED`.
+6. **Binary-analysis corroboration:** decompiler output alone cannot reach `VERIFIED`; a non-decompiler method must corroborate it, with binary hash, address/function, and tool version recorded.
+7. **Reproducibility record:** a reviewer or automated check can follow the recorded inputs and procedure to obtain the result.
+8. **Owner promotion:** only the repository owner may promote a finding to `VERIFIED`, after reviewing the evidence and reproduction record.
+
+### 9.4 BREAD comparison
+
+`bread_comparison` records parity with BREAD separately from confidence. It includes a status and the fixture/version scope; a match applies only to that recorded test case and does not imply system-wide compatibility.
+
+| `status` | Meaning |
+|---|---|
+| `not_compared` | No BREAD comparison has been performed |
+| `match` | BREAD and BDS agree on the recorded outputs/timing for this fixture |
+| `partial` | Some compared fields match; others differ or were not measurable |
+| `mismatch` | A recorded output, state, or timing differs |
+| `inconclusive` | Comparison was attempted but could not be completed |
 
 ### Required experiment record fields
 
@@ -269,8 +307,13 @@ Every behavioral claim must have a confidence label:
   "initial_conditions": {},
   "procedure": [],
   "observations": [],
-  "repetitions": 3,
+  "repetitions": 1,
+  "claim_type": "observation",
   "confidence": "OBSERVED",
+  "bread_comparison": {
+    "status": "not_compared",
+    "scope": null
+  },
   "limitations": [],
   "provenance": ["runtime_observation"]
 }
