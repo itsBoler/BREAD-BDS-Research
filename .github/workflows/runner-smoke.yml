@@ -1,0 +1,123 @@
+name: BREAD Research - Runner Smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Smoke-test profile (currently only minimal is available)"
+        required: true
+        type: choice
+        options:
+          - minimal
+        default: minimal
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bread-research-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runner-smoke:
+    name: Validate headless Linux research environment
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout research repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install basic ELF inspection tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends binutils file gcc
+
+      - name: Record runner environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          {
+            echo "# Runner environment"
+            echo
+            echo "UTC: $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            echo "Repository: ${GITHUB_REPOSITORY}"
+            echo "Commit: ${GITHUB_SHA}"
+            echo "Runner OS: ${RUNNER_OS}"
+            echo "Runner arch: ${RUNNER_ARCH}"
+            echo
+            echo "## uname"
+            uname -a
+            echo
+            echo "## CPU"
+            lscpu
+            echo
+            echo "## Memory"
+            free -h
+            echo
+            echo "## Workspace disk"
+            df -h "$GITHUB_WORKSPACE"
+            echo
+            echo "## Tool versions"
+            gcc --version | head -n 1
+            readelf --version | head -n 1
+            objdump --version | head -n 1
+            file --version | head -n 1
+          } | tee reports/runner-report.txt
+
+      - name: Build a harmless ELF test fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build reports
+          cat > "$RUNNER_TEMP/elf_probe.c" <<'C'
+          #include <stdio.h>
+
+          static int add_values(int a, int b) {
+              return a + b;
+          }
+
+          int main(void) {
+              printf("BREAD ELF probe: %d\n", add_values(20, 22));
+              return 0;
+          }
+          C
+          gcc -O0 -g -fno-inline "$RUNNER_TEMP/elf_probe.c" -o build/elf_probe
+          file build/elf_probe | tee reports/elf-probe-report.txt
+          echo >> reports/elf-probe-report.txt
+          echo "## ELF header" >> reports/elf-probe-report.txt
+          readelf -h build/elf_probe >> reports/elf-probe-report.txt
+          echo >> reports/elf-probe-report.txt
+          echo "## Sections" >> reports/elf-probe-report.txt
+          readelf -S build/elf_probe >> reports/elf-probe-report.txt
+          echo >> reports/elf-probe-report.txt
+          echo "## Selected symbols" >> reports/elf-probe-report.txt
+          symbols="$(readelf -Ws build/elf_probe)"
+          for symbol in add_values main; do
+            if ! grep -Eq "[[:space:]]${symbol}$" <<< "$symbols"; then
+              echo "Required symbol not found: ${symbol}" >&2
+              exit 1
+            fi
+          done
+          grep -E '[[:space:]](add_values|main)$' <<< "$symbols" >> reports/elf-probe-report.txt
+          echo >> reports/elf-probe-report.txt
+          echo "## Disassembly" >> reports/elf-probe-report.txt
+          objdump -d --demangle build/elf_probe >> reports/elf-probe-report.txt
+          echo >> reports/elf-probe-report.txt
+          echo "## SHA-256" >> reports/elf-probe-report.txt
+          sha256sum build/elf_probe >> reports/elf-probe-report.txt
+
+      - name: Upload smoke-test reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bread-runner-smoke-${{ github.run_id }}
+          path: |
+            reports/runner-report.txt
+            reports/elf-probe-report.txt
+          if-no-files-found: error
+          retention-days: 7
