@@ -29,6 +29,20 @@ BEHAVIORAL_EVIDENCE_GROUPS = {
     "differential_test": "differential_test",
 }
 
+TOOL_FAMILIES = {
+    "readelf": "binutils",
+    "objdump": "binutils",
+    "nm": "binutils",
+    "radare2": "radare2",
+    "r2": "radare2",
+    "ghidra": "ghidra",
+    "ghidra-headless": "ghidra",
+    "llvm-readelf": "llvm",
+    "llvm-objdump": "llvm",
+}
+
+KNOWN_TOOL_FAMILIES = frozenset(TOOL_FAMILIES.values())
+
 DATE_TIME_RE = re.compile(
     r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
     r"(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
@@ -90,6 +104,29 @@ def semantic_errors(record: dict[str, Any], schema_name: str) -> list[str]:
             "behavioral REPEATED/CROSS_VALIDATED/VERIFIED requires at least 3 repetitions"
         )
 
+    for method in methods if isinstance(methods, list) else []:
+        if not isinstance(method, dict):
+            continue
+        is_static_method = (
+            domain == "static_binary"
+            or method.get("evidence_type") == "binary_analysis"
+        )
+        if not is_static_method:
+            continue
+        tool_name = str(method.get("tool", "")).strip().lower()
+        declared_family = method.get("tool_family")
+        expected_family = TOOL_FAMILIES.get(tool_name)
+        if expected_family is not None:
+            if declared_family != expected_family:
+                errors.append(
+                    f"static method tool {tool_name!r} has declared tool_family "
+                    f"{declared_family!r}, but known tool maps to {expected_family!r}"
+                )
+        elif declared_family != "other":
+            errors.append(
+                f"static method unknown tool {tool_name!r} must declare tool_family 'other'"
+            )
+
     if confidence in {"CROSS_VALIDATED", "VERIFIED"}:
         independent_methods = [
             method
@@ -112,23 +149,27 @@ def semantic_errors(record: dict[str, Any], schema_name: str) -> list[str]:
                     "(behavior_pack and bds_dump count as one)"
                 )
         elif domain == "static_binary":
+            qualifying_static_methods = [
+                method
+                for method in independent_methods
+                if method.get("tool_family") in KNOWN_TOOL_FAMILIES
+            ]
             tool_families = {
                 method.get("tool_family")
-                for method in independent_methods
-                if isinstance(method.get("tool_family"), str)
-                and method.get("tool_family")
+                for method in qualifying_static_methods
             }
             if len(tool_families) < 2:
                 errors.append(
                     "static_binary CROSS_VALIDATED/VERIFIED requires two independent methods "
-                    "from distinct tool_family values"
+                    "from distinct known tool_family values"
                 )
             if confidence == "VERIFIED" and not any(
-                method.get("decompiler") is False for method in independent_methods
+                method.get("decompiler") is False
+                for method in qualifying_static_methods
             ):
                 errors.append(
                     "static_binary VERIFIED requires at least one independent "
-                    "non-decompiler method"
+                    "non-decompiler method from a known tool family"
                 )
 
     bread_comparison = record.get("bread_comparison")

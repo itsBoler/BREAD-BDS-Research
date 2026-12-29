@@ -139,6 +139,23 @@ class ValidRecordsTests(SchemaTestCase):
             [],
         )
 
+    def test_known_tool_family_matching_is_case_insensitive(self) -> None:
+        for schema, base in valid_pair():
+            with self.subTest(schema=schema):
+                record = copy.deepcopy(base)
+                record["confidence"] = "CROSS_VALIDATED"
+                record["evidence_domain"] = "static_binary"
+                record["repetitions"] = 1
+                record["methods"] = [
+                    static_method("readelf", "READELF", "binutils", False),
+                    static_method("r2", "R2", "radare2", False),
+                ]
+                record["provenance"] = ["binary_analysis"]
+                self.assertEqual(
+                    validate_records.validate_record(record, schema),
+                    [],
+                )
+
     def test_no_valid_fixture_claims_owner_promotion(self) -> None:
         for path in VALID.glob("*.json"):
             record = load_fixture(path)
@@ -180,7 +197,10 @@ class InvalidRecordsTests(SchemaTestCase):
             "finding",
         )
         self.assertTrue(errors)
-        self.assertTrue(any("distinct tool_family" in error for error in errors), errors)
+        self.assertTrue(
+            any("distinct known tool_family" in error for error in errors),
+            errors,
+        )
 
     def test_verified_requires_reproduction(self) -> None:
         errors = errors_for(
@@ -301,7 +321,65 @@ class InvalidRecordsTests(SchemaTestCase):
             ]
             record["provenance"] = ["binary_analysis"]
             records.append((schema, record))
-        self.assertInvalidBoth(records, "distinct tool_family")
+        self.assertInvalidBoth(records, "distinct known tool_family")
+
+    def test_ghidra_headless_cannot_self_declare_other_family(self) -> None:
+        records = []
+        for schema, base in valid_pair():
+            record = make_verified(
+                base,
+                "static_binary",
+                [
+                    static_method("ghidra", "ghidra", "ghidra", True),
+                    static_method("ghidra-headless", "ghidra-headless", "other", True),
+                ],
+            )
+            records.append((schema, record))
+        self.assertInvalidBoth(records, "known tool maps to 'ghidra'")
+
+    def test_ghidra_cannot_self_declare_binutils_family(self) -> None:
+        records = []
+        for schema, base in valid_pair():
+            record = make_verified(
+                base,
+                "static_binary",
+                [
+                    static_method("ghidra-a", "ghidra", "ghidra", True),
+                    static_method("ghidra-b", "ghidra", "binutils", True),
+                ],
+            )
+            records.append((schema, record))
+        self.assertInvalidBoth(records, "known tool maps to 'ghidra'")
+
+    def test_unknown_static_tool_must_declare_other_family(self) -> None:
+        records = []
+        for schema, base in valid_pair():
+            record = copy.deepcopy(base)
+            record["confidence"] = "CROSS_VALIDATED"
+            record["evidence_domain"] = "static_binary"
+            record["repetitions"] = 1
+            record["methods"] = [
+                static_method("custom", "custom-disassembler", "binutils", False),
+                static_method("readelf", "readelf", "binutils", False),
+            ]
+            record["provenance"] = ["binary_analysis"]
+            records.append((schema, record))
+        self.assertInvalidBoth(records, "must declare tool_family 'other'")
+
+    def test_other_family_does_not_count_toward_distinct_families(self) -> None:
+        records = []
+        for schema, base in valid_pair():
+            record = copy.deepcopy(base)
+            record["confidence"] = "CROSS_VALIDATED"
+            record["evidence_domain"] = "static_binary"
+            record["repetitions"] = 1
+            record["methods"] = [
+                static_method("readelf", "readelf", "binutils", False),
+                static_method("custom", "custom-disassembler", "other", False),
+            ]
+            record["provenance"] = ["binary_analysis"]
+            records.append((schema, record))
+        self.assertInvalidBoth(records, "distinct known tool_family")
 
     def test_question_and_hypothesis_may_only_be_unverified(self) -> None:
         records = []

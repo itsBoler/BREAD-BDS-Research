@@ -270,7 +270,7 @@ Additional enforcement rules:
 
 - `question` and `hypothesis` claims may only use `UNVERIFIED`.
 - For behavioral cross-validation, `behavior_pack` and `bds_dump` count as one evidence type, and `community_reference` never counts.
-- Static binary methods declare a controlled `tool_family` and whether a `decompiler` was used. Two tools in the same family (for example `ghidra` and `ghidra-headless`) are not independent families. `VERIFIED` static claims require at least one independent non-decompiler method.
+- Static binary methods declare a controlled `tool_family` and whether a `decompiler` was used. The validator maintains an explicit tool-name-to-family table (case-insensitive); known tools must match their listed family, unknown tools must use `other`, and `other` never counts toward distinct families. Two tools in the same family (for example `ghidra` and `ghidra-headless`) are not independent families. `VERIFIED` static claims require at least one independent non-decompiler method.
 - `VERIFIED` requires all reproducibility flags true, plus `script_commit`, fixture/input hashes, tool versions, and both raw and normalized observations.
 - Owner promotion requires `owner: "itsBoler"` and a `promoted_at` date-time that includes a time and timezone.
 
