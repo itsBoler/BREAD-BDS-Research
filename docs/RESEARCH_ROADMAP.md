@@ -2,7 +2,7 @@
 
 - **Roadmap ID:** `ROADMAP-2026-12-30-01`
 - **Date:** 2026-12-30
-- **Status:** R0–R2 complete; R3/R4 not started
+- **Status:** R0–R2 complete; BDS-dependent R3–R8 on hold per `docs/ACQUISITION_DECISION.md`
 - **Baseline commit:** `a7cdcbe`
 - **Companion documents:** `docs/INITIAL_AUDIT.md`, `docs/TOOLCHAIN_ASSESSMENT.md`, `PRD.md`
 
@@ -17,7 +17,7 @@
 
 ## 2. Milestone overview
 
-The PRD milestone IDs are retained where possible. R2 is inserted as a no-BDS precursor to the PRD's binary-triage milestone; it does not replace the BDS-specific triage work. R2 is complete (see `docs/R2_RESULT.md`); R3 and R4 remain not started and gated by the acquisition/runtime decisions.
+The PRD milestone IDs are retained where possible. R2 is inserted as a no-BDS precursor to the PRD's binary-triage milestone; it does not replace the BDS-specific triage work. R2 is complete (see `docs/R2_RESULT.md`); R3–R8 remain on hold under the owner decision recorded in `docs/ACQUISITION_DECISION.md` (official documentation only; written permission requested; no BDS acquisition).
 
 | Roadmap ID | PRD mapping | Milestone | Priority | Depends on | Primary output |
 |---|---|---|---|---|---|

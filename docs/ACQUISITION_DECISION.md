@@ -1,10 +1,11 @@
 # BDS Acquisition and Publication Decision
 
-- **Document ID:** `ACQUISITION-DECISION-2026-12-30-02`
+- **Document ID:** `ACQUISITION-DECISION-2026-12-30-03`
 - **Date:** 2026-12-30
-- **Status:** Draft for owner decision — no approval granted, no acquisition authorized
+- **Status:** Owner decision recorded — options 4 and 5 selected; BDS-dependent work on hold
 - **Scope:** Terms assessment for obtaining/running Minecraft Bedrock Dedicated Server (BDS), handling BDS-derived data in a public repository, a no-acquisition official-docs research option, and a behavior-only fallback roadmap
 - **BDS version:** N/A — no BDS binary was downloaded, executed, or inspected for this document
+- **Owner decision (2026-12-30):** Research from official public documentation only (§6) and seek written permission (§8.1). The owner will send the permission request personally; it is **not yet sent**. No BDS download or EULA acceptance. R3, R4, R5, and all BDS-dependent milestones remain on hold.
 
 > This is a compliance and risk assessment, not legal advice. It records what the official terms currently say and adopts a conservative default where terms are unclear. It does not assert that any copyright-law exception applies.
 
@@ -266,4 +267,81 @@ The owner should choose one path explicitly:
 
 **Do not send this request without the owner’s explicit instruction.** It is a draft only.
 
-Until the owner records a decision, no workflow may download BDS, accept the EULA, upload BDS-derived data, or begin R3/R4.
+## 9. Owner decision record (2026-12-30)
+
+The owner selected **options 4 and 5**:
+
+- **Option 4 — Official public documentation only:** work from publicly documented official sources (§6). This is the active research path.
+- **Option 5 — Seek written permission:** pursue written permission from Mojang/Microsoft using the draft in §8.1. The **owner will send the request personally**. Request status: **NOT YET SENT**.
+- **No BDS acquisition:** do not download BDS. Do not accept the EULA or the download-page consent checkbox. No agent or workflow may perform acceptance on the owner’s behalf.
+- **Hold:** R3, R4, R5, and every BDS-dependent milestone (including behavior-only B0–B4 and differential/coverage work) remain on hold. Documentation-only research under §6 may proceed.
+- **Publication:** continue to follow the public-repository restrictions in §5; no BDS files or BDS-derived data in Git, artifacts, caches, or logs.
+
+### 9.1 Official permission-request channel findings (2026-12-30)
+
+**No dedicated official channel specifically for EULA/MSA §8.b.ii reverse-engineering or emulation permission could be verified.** The closest official starting points found are:
+
+1. **Minecraft Usage Guidelines** — https://www.minecraft.net/en-us/usage-guidelines (retrieved 2026-12-30). The guidelines state: “If something isn't covered by these guidelines and we haven't otherwise said it's okay, that probably means we don't want you to do it. In any case if it isn't covered, please don't do it without getting written permission from us.” The page links:
+   - “submit a partnership proposal” → https://aka.ms/mc-partnerships
+   - “Contact us” → https://help.minecraft.net/hc/en-us/articles/4408904068621-Feedback-and-Fan-Mail
+   - **Unverified:** whether these routes accept or route a software reverse-engineering/EULA permission request. They are the documented Minecraft community/partnership/help routes, not a verified legal-permissions desk.
+2. **Microsoft “Use of Microsoft Copyrighted Content”** — https://www.microsoft.com/en-us/legal/intellectualproperty/permissions (retrieved 2026-12-30). The page directs written questions about usage or licensing of Microsoft copyrighted materials to Microsoft Corporation, One Microsoft Way, Redmond, WA 98052-6399, and separately points game-content questions to the Game Content Usage Rules. **Unverified:** whether this copyright-permissions address handles EULA §8.b.ii software reverse-engineering/emulation requests; the page concerns copyrighted content usage and licensing generally.
+
+**Recommendation:** the owner may send the §8.1 request through the Minecraft Usage Guidelines/Help Center route and/or the Microsoft legal address above, but because no dedicated channel was verified, the owner should expect routing or a request for legal review. No request has been sent by the agent.
+
+The decision is recorded above. Until the owner changes it or obtains written permission, no workflow may download BDS, accept the EULA, upload BDS-derived data, or begin R3/R4/R5 or other BDS-dependent work.
+
+## 10. Proposed first documentation-only milestone (not started)
+
+**Proposed ID:** D1 — Redstone Repeater documentation-only hypothesis specification
+
+**Status:** Proposal only; not authorized and not started.
+
+**Scope**
+
+- Study **one redstone component: the Redstone Repeater**.
+- Use only publicly documented official sources listed in §6; primary candidates are Microsoft Learn Minecraft Creator documentation, Mojang Bedrock Protocol Documentation, and Mojang Bedrock Add-On Samples.
+- No BDS download, server execution, EULA acceptance, binary analysis, or game-asset copying.
+- Write every statement in BREAD Research’s own words; do not paste documentation passages or copy assets.
+
+**Claim record requirements**
+
+Every claim in the milestone must be a separate record with at least:
+
+- `claim_id` and `component` (`redstone_repeater`)
+- `statement` — a concise paraphrase in our own words
+- `source_url` — direct URL to the official page or repository file
+- `retrieved_on` — retrieval date (`YYYY-MM-DD`)
+- `source_locator` — section/file/field when available
+- `claim_type` — `hypothesis`
+- `confidence` — `UNVERIFIED`
+- `limitations` — what the source does not establish
+- `open_questions` — follow-up questions for future BDS observation or permission-based research
+
+No claim may be promoted above `UNVERIFIED` in this milestone. Multiple citations may support one claim, but each claim still requires at least one source URL and retrieval date.
+
+**Proposed outputs (not created yet)**
+
+- A short specification draft for the Redstone Repeater in `specs/redstone/repeater.md`
+- A machine-readable claim ledger under `experiments/redstone/` or `specs/redstone/` matching the fields above
+- A source/license note recording which official sources were used, their license terms, and any reuse restrictions
+
+**Acceptance criteria (proposed)**
+
+- Only official public sources are used for claims; any non-official material is omitted or clearly marked as an unverified lead rather than a source of a claim.
+- Every claim has a source URL, retrieval date, own-words statement, `claim_type: hypothesis`, and `confidence: UNVERIFIED`.
+- No copied documentation text or assets are committed.
+- Documented block/component facts are kept separate from behavior questions the sources do not answer.
+- The claim ledger and spec agree on IDs and statements.
+- The milestone produces no BDS files, no BDS-derived raw data, and no behavioral claims above `UNVERIFIED`.
+
+**Questions official sources may not answer (to verify and record, not assume)**
+
+- Exact tick-level Repeater delay semantics and update scheduling in Bedrock
+- Update ordering and priority relative to neighboring blocks and other redstone components
+- Pulse behavior under rapid changes, especially pulse shortening, extension, or loss
+- Locking behavior and interactions with comparators, observers, pistons, and other components
+- Behavior across chunk boundaries, chunk unload/reload, world save/reload, and server restarts
+- Version-specific differences between Bedrock releases and any undocumented edge cases
+
+These gaps are the reason the milestone remains hypothesis-only and does not replace controlled BDS observation or written permission.
